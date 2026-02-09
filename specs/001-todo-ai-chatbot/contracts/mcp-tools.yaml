@@ -1,0 +1,180 @@
+# MCP Tools Contract: Todo AI Chatbot
+# Defines the 5 MCP tools exposed to the AI agent
+
+tools:
+  - name: add_task
+    description: Create a new task for the user
+    input_schema:
+      type: object
+      required: [user_id, title]
+      properties:
+        user_id:
+          type: string
+          description: User identifier (from JWT)
+        title:
+          type: string
+          maxLength: 500
+          description: Task title
+        description:
+          type: string
+          description: Optional task description
+    output_schema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+        status:
+          type: string
+          enum: [created]
+        title:
+          type: string
+    errors:
+      - code: INVALID_TITLE
+        condition: title is empty
+      - code: TITLE_TOO_LONG
+        condition: title exceeds 500 characters
+      - code: DATABASE_ERROR
+        condition: database operation fails
+
+  - name: list_tasks
+    description: Retrieve tasks for the user
+    input_schema:
+      type: object
+      required: [user_id]
+      properties:
+        user_id:
+          type: string
+          description: User identifier (from JWT)
+        status:
+          type: string
+          enum: [all, pending, completed]
+          default: all
+          description: Filter by completion status
+    output_schema:
+      type: array
+      items:
+        type: object
+        properties:
+          id:
+            type: integer
+          title:
+            type: string
+          description:
+            type: string
+            nullable: true
+          completed:
+            type: boolean
+          created_at:
+            type: string
+            format: date-time
+          updated_at:
+            type: string
+            format: date-time
+    errors:
+      - code: INVALID_STATUS
+        condition: status not in [all, pending, completed]
+      - code: DATABASE_ERROR
+        condition: database operation fails
+
+  - name: complete_task
+    description: Mark a task as completed
+    input_schema:
+      type: object
+      required: [user_id, task_id]
+      properties:
+        user_id:
+          type: string
+          description: User identifier (from JWT)
+        task_id:
+          type: integer
+          description: Task ID to complete
+    output_schema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+        status:
+          type: string
+          enum: [completed]
+        title:
+          type: string
+    errors:
+      - code: TASK_NOT_FOUND
+        condition: task does not exist
+      - code: PERMISSION_DENIED
+        condition: task belongs to different user
+      - code: ALREADY_COMPLETED
+        condition: task is already completed
+      - code: DATABASE_ERROR
+        condition: database operation fails
+
+  - name: delete_task
+    description: Delete a task
+    input_schema:
+      type: object
+      required: [user_id, task_id]
+      properties:
+        user_id:
+          type: string
+          description: User identifier (from JWT)
+        task_id:
+          type: integer
+          description: Task ID to delete
+    output_schema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+        status:
+          type: string
+          enum: [deleted]
+        title:
+          type: string
+    errors:
+      - code: TASK_NOT_FOUND
+        condition: task does not exist
+      - code: PERMISSION_DENIED
+        condition: task belongs to different user
+      - code: DATABASE_ERROR
+        condition: database operation fails
+
+  - name: update_task
+    description: Update task title and/or description
+    input_schema:
+      type: object
+      required: [user_id, task_id]
+      properties:
+        user_id:
+          type: string
+          description: User identifier (from JWT)
+        task_id:
+          type: integer
+          description: Task ID to update
+        title:
+          type: string
+          maxLength: 500
+          description: New title (optional)
+        description:
+          type: string
+          description: New description (optional)
+    output_schema:
+      type: object
+      properties:
+        task_id:
+          type: integer
+        status:
+          type: string
+          enum: [updated]
+        title:
+          type: string
+    errors:
+      - code: TASK_NOT_FOUND
+        condition: task does not exist
+      - code: PERMISSION_DENIED
+        condition: task belongs to different user
+      - code: NO_UPDATES
+        condition: no fields provided to update
+      - code: TITLE_TOO_LONG
+        condition: title exceeds 500 characters
+      - code: DATABASE_ERROR
+        condition: database operation fails
